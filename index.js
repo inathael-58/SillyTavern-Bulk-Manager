@@ -15,6 +15,7 @@ import {
     apiTab, resolveSelection, selectionNote,
 } from './lib.js';
 import * as lore from './lorebooks.js';
+import { bindViewportFit } from './viewport-fit.js';
 import { createDiagnostics } from './diagnostics.js';
 import { installThemePalette } from './theme-palette.js';
 
@@ -309,24 +310,12 @@ function openModal(tab, bookView) {
         </div>`;
     document.body.appendChild(wrap);
 
-    const vv = window.visualViewport;
-    const fit = () => {
-        wrap.style.top = `${vv ? vv.offsetTop : 0}px`;
-        wrap.style.left = `${vv ? vv.offsetLeft : 0}px`;
-        wrap.style.width = `${vv ? vv.width : window.innerWidth}px`;
-        wrap.style.height = `${vv ? vv.height : window.innerHeight}px`;
-    };
-    fit();
-    vv?.addEventListener('resize', fit);
-    vv?.addEventListener('scroll', fit);
-    window.addEventListener('resize', fit);
+    const stopFitting = bindViewportFit(wrap);
     const onKey = e => { if (e.key === 'Escape' && !ui.busy) close(); };
     document.addEventListener('keydown', onKey);
     function close() {
         DIAG.noteClose();
-        vv?.removeEventListener('resize', fit);
-        vv?.removeEventListener('scroll', fit);
-        window.removeEventListener('resize', fit);
+        stopFitting();
         document.removeEventListener('keydown', onKey);
         wrap.remove();
     }
@@ -1132,7 +1121,7 @@ async function checkForNewVersion() {
 
 async function reloadWithFreshFiles() {
     try {
-        await Promise.all(['index.js', 'lib.js', 'lorebooks.js', 'diagnostics.js', 'theme-palette.js', 'style.css', 'manifest.json'].map(f =>
+        await Promise.all(['index.js', 'lib.js', 'lorebooks.js', 'viewport-fit.js', 'diagnostics.js', 'theme-palette.js', 'style.css', 'manifest.json'].map(f =>
             fetch(new URL(f, BASE_URL), { cache: 'reload' }).catch(() => null)));
     } finally {
         location.reload();
